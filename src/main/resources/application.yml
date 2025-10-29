@@ -41,6 +41,8 @@ management:
 
 # Spring Configuration
 spring:
+  profiles:
+    active: cosmos
  
   # Distributed tracing with Brave/Zipkin/Sleuth
   zipkin:
@@ -50,15 +52,5 @@ spring:
       type: web
 
 # Enable Spring Security through Flag
-petclinic.astra.enable: ${CASSANDRA_USE_ASTRA:true}
 petclinic.security.enable: ${SECURE_API:false}
-
-####
-# When working locally we may need to create the keyspace
-# We cannot define the keyspace name in 'application.conf' as Mapper will load immediately
-# Defining keys to create keyspace if needed 
-###
-petclinic.cassandra.local-keyspace.create: ${CASSANDRA_KEYSPACE_CREATE:true}
-petclinic.cassandra.local-keyspace.name: ${CASSANDRA_KEYSPACE_NAME:spring_petclinic}
-petclinic.cassandra.local-keyspace.cql: ${CASSANDRA_KEYSPACE_CQL:default}
 

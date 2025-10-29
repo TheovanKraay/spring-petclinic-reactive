@@ -124,7 +124,7 @@ public class VisitReactiveController {
     public Mono<ResponseEntity<Visit>> createVisit(
             UriComponentsBuilder uc,
             @RequestBody @Valid Visit visit) {
-        visit.setId(UUID.randomUUID());
+        visit.setId(UUID.randomUUID().toString());
         return visitService.createVisit(visit)
                            .map(created -> mapVisitAsHttpResponse(uc, created));
     }
@@ -174,7 +174,7 @@ public class VisitReactiveController {
     public Mono<ResponseEntity<Void>> deleteById(@PathVariable("visitId") @Parameter(
             required = true,example = "1ff2fbd9-bbb0-4cc1-ba37-61966aa7c5e6",
             description = "Unique identifier of a visit") @NotBlank String visitId) {
-        return visitService.deleteVisitById(UUID.fromString(visitId))
+        return visitService.deleteVisitById(visitId)
                            .map(v -> new ResponseEntity<Void>(HttpStatus.NO_CONTENT));
     }
     
@@ -183,7 +183,7 @@ public class VisitReactiveController {
      */
     private ResponseEntity<Visit> mapVisitAsHttpResponse(UriComponentsBuilder ucBuilder, Visit created) {
         return ResponseEntity.created(ucBuilder.path("/api/visits/{id}")
-                        .buildAndExpand(created.getId().toString())
+                        .buildAndExpand(created.getId())
                         .toUri()).body(created);
     }
 }

@@ -123,7 +123,7 @@ public class VetReactiveController {
         @ApiResponse(code = 500, message= "Internal technical error") })
     public Mono<ResponseEntity<Vet>> createVet(UriComponentsBuilder uc, 
             @RequestBody @Valid Vet vet) {
-        vet.setId(UUID.randomUUID());
+        vet.setId(UUID.randomUUID().toString());
         LOGGER.info("Creating Vet with generated id {}", vet.getId());
         return vetServices.createVet(vet)
                           .map(created -> mapVetAsHttpResponse(uc, created));
@@ -151,8 +151,8 @@ public class VetReactiveController {
             UriComponentsBuilder uc, 
             @PathVariable("vetId") String vetId, 
             @RequestBody @Valid Vet vet) {
-      Assert.isTrue(UUID.fromString(vetId).equals(vet.getId()), "Vet identifier provided in vet does not match the value if path");
-      vet.setId(UUID.fromString(vetId));
+      Assert.isTrue(vetId.equals(vet.getId()), "Vet identifier provided in vet does not match the value if path");
+      vet.setId(vetId);
       LOGGER.info("Update Vet with id {}", vetId);
       return vetServices.createVet(vet)
                         .map(created -> mapVetAsHttpResponse(uc, created));
@@ -181,7 +181,7 @@ public class VetReactiveController {
     
     private ResponseEntity<Vet> mapVetAsHttpResponse(UriComponentsBuilder ucBuilder, Vet created) {
         return ResponseEntity.created(ucBuilder.path("/api/vets/{id}")
-                        .buildAndExpand(created.getId().toString())
+                        .buildAndExpand(created.getId())
                         .toUri()).body(created);
     }
 }

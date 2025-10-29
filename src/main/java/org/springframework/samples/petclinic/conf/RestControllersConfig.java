@@ -15,16 +15,13 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.server.ServerWebExchange;
 
-import com.datastax.oss.driver.api.core.DriverException;
-
 import reactor.core.publisher.Mono;
 
 /**
  * Serve as the home page the application redirecting to the Swagger Documentation page.
  *
- * Here are also the ampping for Java exception to proper HTTP response codes
+ * Here are also the mapping for Java exception to proper HTTP response codes
  * -  IllegalArgumentException => 400,invalid parameter
- * -  DriverException => 500, internal server error
  */
 @Controller
 public class RestControllersConfig {
@@ -52,19 +49,6 @@ public class RestControllersConfig {
     @ResponseStatus(value = HttpStatus.BAD_REQUEST)
     public String _errorBadRequestHandler(IllegalArgumentException ex) {
         return "Invalid Parameter: " + ex.getMessage();
-    }
-    
-    /**
-     * Converts {@link DriverException} into HTTP 500 error codes and outputs the error message as
-     * the response body.
-     *
-     * @param e The {@link DriverException}.
-     * @return The error message to be used as response body.
-     */
-    @ExceptionHandler(DriverException.class)
-    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public String _errorDriverHandler(DriverException e) {
-      return e.getMessage();
     }
     
     /**

@@ -1,7 +1,6 @@
 package org.springframework.samples.petclinic.visit;
 
 import java.io.Serializable;
-import java.util.UUID;
 
 import org.springframework.samples.petclinic.pet.Pet;
 
@@ -10,7 +9,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Represents a Visit (visit) in the presentation layer (REST)
+ * Represents a Visit in the presentation layer (REST)
  */
 @Data
 @NoArgsConstructor
@@ -21,7 +20,7 @@ public class Visit implements Serializable {
     private static final long serialVersionUID = -7178251172136975063L;
 
     /** Unique identifier for visit. */
-    protected UUID id;
+    protected String id;
     
     /** Visit date. */
     protected String date;
@@ -35,7 +34,7 @@ public class Visit implements Serializable {
     /**
      * Create a visit from its id.
      */
-    public Visit(UUID id) {
+    public Visit(String id) {
         this.id = id;
     }
 }

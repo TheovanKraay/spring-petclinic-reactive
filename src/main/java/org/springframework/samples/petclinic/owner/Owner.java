@@ -3,7 +3,6 @@ package org.springframework.samples.petclinic.owner;
 import java.io.Serializable;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.UUID;
 
 import org.springframework.samples.petclinic.pet.Pet;
 
@@ -12,7 +11,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Represents an Owner (Owner) in the presentation layer (REST)
+ * Represents an Owner in the presentation layer (REST)
  */
 @Data
 @NoArgsConstructor
@@ -22,7 +21,7 @@ public class Owner implements Serializable {
     /** Serial. */
     private static final long serialVersionUID = -140951859331681727L;
     
-    private UUID id;
+    private String id;
     private String firstName;
     private String lastName;
     private String address;
@@ -30,12 +29,8 @@ public class Owner implements Serializable {
     private String telephone;
     private Set<Pet> pets = new HashSet<>();
     
-    public Owner(UUID uid) {
-        this.id = uid;
-    }
-    
-    public Owner(String uid) {
-        this.id = UUID.fromString(uid);
+    public Owner(String id) {
+        this.id = id;
     }
     
 }

@@ -4,17 +4,17 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 import javax.validation.constraints.NotNull;
 
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.samples.petclinic.pet.db.PetEntity;
-import org.springframework.samples.petclinic.pet.db.PetReactiveDao;
-import org.springframework.samples.petclinic.reflist.ReferenceListReactiveDao;
+import org.springframework.samples.petclinic.pet.db.PetCosmosRepository;
+import org.springframework.samples.petclinic.reflist.ReferenceListCosmosDao;
 import org.springframework.samples.petclinic.utils.MappingUtils;
-import org.springframework.samples.petclinic.visit.db.VisitReactiveDao;
+import org.springframework.samples.petclinic.visit.db.VisitCosmosRepository;
+import org.springframework.samples.petclinic.visit.Visit;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
 
@@ -24,7 +24,7 @@ import reactor.core.publisher.Mono;
 /**
  * Implementation of services for Pet. 
  * 
- * This class leverages on multiple Dao (pet, visit, reference lists) 
+ * This class leverages on multiple repositories (pet, visit, reference lists) 
  * to compose data needed at UI level.
  */
 @Component
@@ -32,13 +32,13 @@ import reactor.core.publisher.Mono;
 public class PetReactiveServices implements InitializingBean {
     
     /** Implementation of Crud for pets. */
-    private PetReactiveDao petDao;
+    private PetCosmosRepository petRepository;
     
     /** Implementation of Crud for visits. */
-    private VisitReactiveDao visitDao;
+    private VisitCosmosRepository visitRepository;
     
     /** Implementation of CRUD operations for references lists (here for pet types). */
-    private ReferenceListReactiveDao refDao;
+    private ReferenceListCosmosDao refDao;
 
     /** Use ReferenceListReactiveDao to retrieve this list. */
     public static final String PET_TYPE = "pet_type";
@@ -50,10 +50,10 @@ public class PetReactiveServices implements InitializingBean {
     /**
      * Inject through constructor.
      */
-    public PetReactiveServices(PetReactiveDao petDao, VisitReactiveDao visitDao, 
-                               ReferenceListReactiveDao refList) {
-        this.petDao   = petDao;
-        this.visitDao = visitDao;
+    public PetReactiveServices(PetCosmosRepository petRepo, VisitCosmosRepository visitRepo, 
+                               ReferenceListCosmosDao refList) {
+        this.petRepository   = petRepo;
+        this.visitRepository = visitRepo;
         this.refDao   = refList;
     }
     
@@ -78,18 +78,18 @@ public class PetReactiveServices implements InitializingBean {
      * in the Angular UI.
      */
     public Flux<Pet> findAllPets() {
-        return Flux.from(petDao.findAll())
+        return petRepository.findAll()
                    .map(MappingUtils::mapEntityAsPet)
-                   .flatMap(visitDao::populateVisitsForPet);
+                   .flatMap(this::populateVisitsForPet);
     }
 
     /**
      * Find a pet from its identifier or empty.
      */
-    public Mono<Pet> findPetByPetId(UUID petId) {
-        return Mono.from(petDao.findByPetId(petId))
+    public Mono<Pet> findPetByPetId(String petId) {
+        return petRepository.findById(petId)
                      .map(MappingUtils::mapEntityAsPet)
-                     .flatMap(visitDao::populateVisitsForPet);
+                     .flatMap(this::populateVisitsForPet);
     }
 
     /**
@@ -109,13 +109,12 @@ public class PetReactiveServices implements InitializingBean {
     public Mono<Pet> createPet(Pet pet) {
         Objects.requireNonNull(pet);
         PetEntity pe = MappingUtils.mapPetAsEntity(pet);
-        return Mono.from(petDao.upsert(pe))
-                   .map(rr -> pe)
+        return petRepository.save(pe)
                    .map(MappingUtils::mapEntityAsPet);
     }
 
-    public Mono<Void> deletePetById(@NotNull UUID petId) {
-        return Mono.from(petDao.findByPetId(petId)).map(petDao::delete).then();
+    public Mono<Void> deletePetById(@NotNull String petId) {
+        return petRepository.deleteById(petId);
     }
 
     // -- Operations on Pet List reference. 
@@ -139,6 +138,15 @@ public class PetReactiveServices implements InitializingBean {
         return refDao.removeFromReferenceList(PET_TYPE, value);
     }
 
-    
-    
+    /**
+     * Populate a pet with its visits
+     */
+    private Mono<Pet> populateVisitsForPet(@NotNull Pet pet) {
+        return visitRepository.findByPetId(pet.getId())
+                .map(MappingUtils::mapEntityAsVisit)
+                .collect((java.util.function.Supplier<Set<Visit>>) HashSet::new, Set::add)
+                .doOnNext(pet::setVisits)
+                .map(set -> pet);
+    }
+
 }

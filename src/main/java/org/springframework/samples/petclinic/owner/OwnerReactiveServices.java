@@ -2,18 +2,18 @@ package org.springframework.samples.petclinic.owner;
 
 import java.util.HashSet;
 import java.util.Set;
-import java.util.UUID;
 import java.util.function.Supplier;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 
 import org.springframework.samples.petclinic.owner.db.OwnerEntity;
-import org.springframework.samples.petclinic.owner.db.OwnerReactiveDao;
+import org.springframework.samples.petclinic.owner.db.OwnerCosmosRepository;
 import org.springframework.samples.petclinic.pet.Pet;
-import org.springframework.samples.petclinic.pet.db.PetReactiveDao;
+import org.springframework.samples.petclinic.pet.db.PetCosmosRepository;
 import org.springframework.samples.petclinic.utils.MappingUtils;
-import org.springframework.samples.petclinic.visit.db.VisitReactiveDao;
+import org.springframework.samples.petclinic.visit.db.VisitCosmosRepository;
+import org.springframework.samples.petclinic.visit.Visit;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
 
@@ -22,28 +22,28 @@ import reactor.core.publisher.Mono;
 
 /**
  * Implementation of services for Owner. This class leverages
- * on multiple Dao (owner, pet, visit) to compose data needed at UI level.
+ * on multiple repositories (owner, pet, visit) to compose data needed at UI level.
  */
 @Component
 @Validated
 public class OwnerReactiveServices {
 
     /** Implementation of Crud operations for owners. */
-    private OwnerReactiveDao ownerDao;
+    private OwnerCosmosRepository ownerRepository;
     
     /** Implementation of Crud operations for pets. */
-    private PetReactiveDao petDao;
+    private PetCosmosRepository petRepository;
     
     /** Implementation of Crud operations for visits. */
-    private VisitReactiveDao visitDao;
+    private VisitCosmosRepository visitRepository;
     
     /**
-     * Injection the different Dao through a constructor
+     * Injection the different repositories through a constructor
      */
-    public OwnerReactiveServices(OwnerReactiveDao oDao, PetReactiveDao pDao, VisitReactiveDao vDao) {
-        this.ownerDao = oDao;
-        this.petDao   = pDao;
-        this.visitDao = vDao;
+    public OwnerReactiveServices(OwnerCosmosRepository ownerRepo, PetCosmosRepository petRepo, VisitCosmosRepository visitRepo) {
+        this.ownerRepository = ownerRepo;
+        this.petRepository   = petRepo;
+        this.visitRepository = visitRepo;
     }
 
     /**
@@ -60,7 +60,7 @@ public class OwnerReactiveServices {
      *      a Flux (reactor) with the stream of Owners.
      */
     public Flux<Owner> findOwnersByName(@NotBlank String searchString) {
-        return Flux.from(ownerDao.searchByOwnerName(searchString)) // look for entities
+        return ownerRepository.findByLastName(searchString) // look for entities
                    .map(MappingUtils::mapEntityAsOwner);           // and map for exposition layer
     }
     
@@ -71,9 +71,9 @@ public class OwnerReactiveServices {
      *      a Flux (reactor) with the stream of Owners.
      */
     public Flux<Owner> findAllOwners() {
-        return Flux.from(ownerDao.findAll())
+        return ownerRepository.findAll()
                    .map(MappingUtils::mapEntityAsOwner)
-                   .flatMap(petDao::populatePetsForOwner);  
+                   .flatMap(this::populateOwnerPets);  
     }
 
     /**
@@ -86,7 +86,7 @@ public class OwnerReactiveServices {
      *      Mono (reactor) containing the Owner or empty
      */
     public Mono<Owner> findOwnerById(@NotBlank String ownerId) {
-        return Mono.from(ownerDao.findById(UUID.fromString(ownerId)))
+        return ownerRepository.findById(ownerId)
                    .map(MappingUtils::mapEntityAsOwner)
                    .flatMap(this::populateOwner);
     }
@@ -98,8 +98,8 @@ public class OwnerReactiveServices {
      *      Mono (reactor) containing the initial input 
      */
     public Mono<Owner> createOwner(@NotNull Owner owner) {
-        return Mono.from(ownerDao.upsert(MappingUtils.mapOwnerAsEntity(owner)))
-                   .map(rr -> owner);
+        return ownerRepository.save(MappingUtils.mapOwnerAsEntity(owner))
+                   .map(entity -> owner);
     }
     
     /**
@@ -112,9 +112,9 @@ public class OwnerReactiveServices {
      *      the owner updated and populated with visits and pets.
      */
     public Mono<Owner> updateOwner(@NotNull Owner owner) {
-        return Mono.from(ownerDao.upsert(MappingUtils.mapOwnerAsEntity(owner)))
-                   .map(rr -> owner)
-                   .flatMap(petDao::populatePetsForOwner);
+        return ownerRepository.save(MappingUtils.mapOwnerAsEntity(owner))
+                   .map(entity -> owner)
+                   .flatMap(this::populateOwnerPets);
     }
 
     /**
@@ -123,23 +123,46 @@ public class OwnerReactiveServices {
      * @param ownerId
      *      unique owner identifier
      * @return
-     *      a Mono (Reactor) with {@link Owner} containing only the identifier.
+     *      a Mono (Reactor) with Boolean indicating success.
      */
     public Mono<Boolean> deleteOwner(@NotBlank String ownerId) {
-        return Mono.from(ownerDao.delete(new OwnerEntity(UUID.fromString(ownerId))))
-                   .map(rr -> rr.wasApplied());
+        return ownerRepository.deleteById(ownerId)
+                   .then(Mono.just(true))
+                   .onErrorReturn(false);
     }
 
     /**
-     * Populate the owner objects with Pets and then Visits user other tables.
+     * Populate the owner objects with Pets and then Visits using other repositories.
      */
     private Mono<Owner> populateOwner(@NotNull Owner wbo) {
-        return Flux.from(petDao.findByOwnerId(wbo.getId()))
+        return petRepository.findByOwnerId(wbo.getId())
                 .map(MappingUtils::mapEntityAsPet)
-                .flatMap(visitDao::populateVisitsForPet)
+                .flatMap(this::populateVisitsForPet)
                 .collect((Supplier<Set<Pet>>) HashSet::new, Set::add)
                 .doOnNext(wbo::setPets)
                 .map(set -> wbo);
+    }
+
+    /**
+     * Populate owner with pets (no visits)
+     */
+    private Mono<Owner> populateOwnerPets(@NotNull Owner wbo) {
+        return petRepository.findByOwnerId(wbo.getId())
+                .map(MappingUtils::mapEntityAsPet)
+                .collect((Supplier<Set<Pet>>) HashSet::new, Set::add)
+                .doOnNext(wbo::setPets)
+                .map(set -> wbo);
+    }
+
+    /**
+     * Populate a pet with its visits
+     */
+    private Mono<Pet> populateVisitsForPet(@NotNull Pet pet) {
+        return visitRepository.findByPetId(pet.getId())
+                .map(MappingUtils::mapEntityAsVisit)
+                .collect((Supplier<Set<Visit>>) HashSet::new, Set::add)
+                .doOnNext(pet::setVisits)
+                .map(set -> pet);
     }
 
 }

@@ -2,66 +2,48 @@ package org.springframework.samples.petclinic.pet.db;
 
 import java.io.Serializable;
 import java.time.LocalDate;
-import java.util.UUID;
+import java.util.ArrayList;
+import java.util.List;
 
-import com.datastax.oss.driver.api.mapper.annotations.ClusteringColumn;
-import com.datastax.oss.driver.api.mapper.annotations.CqlName;
-import com.datastax.oss.driver.api.mapper.annotations.Entity;
-import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
+import org.springframework.data.annotation.Id;
+
+import com.azure.spring.data.cosmos.core.mapping.Container;
+import com.azure.spring.data.cosmos.core.mapping.GeneratedValue;
+import com.azure.spring.data.cosmos.core.mapping.PartitionKey;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Represents a Pet (Pet) in the data access layer (Cassandra)
+ * Represents a Pet in the data access layer (Cosmos DB)
  */
-@Entity
 @Data
 @NoArgsConstructor
-@CqlName(PetEntity.PET_TABLE)
+@Container(containerName = "pets")
 public class PetEntity implements Serializable {
     
     /** Serial id. */
     private static final long serialVersionUID = -5340639715920598448L;
     
-    /** Group constants in a single Class. */
-    public static final String PET_TABLE          = "petclinic_pet_by_owner";
-    public static final String PET_INDEX          = "petclinic_idx_petid";
-    public static final String PET_ATT_OWNER_ID   = "owner_id";
-    public static final String PET_ATT_PET_ID     = "pet_id";
-    public static final String PET_ATT_PET_TYPE   = "pet_type";
-    public static final String PET_ATT_NAME       = "name";
-    public static final String PET_ATT_BIRTHDATE  = "birth_date";
+    @Id
+    @GeneratedValue
+    private String id;
     
     @PartitionKey
-    @CqlName(PET_ATT_OWNER_ID)
-    private UUID ownerId;
+    private String partitionKey = "pet";
     
-    @ClusteringColumn
-    @CqlName(PET_ATT_PET_ID)
-    private UUID petId;
-    
-    @CqlName(PET_ATT_PET_TYPE)
+    private String ownerId;
     private String petType;
-    
-    @CqlName(PET_ATT_NAME)
     private String name;
-    
-    /**
-     *  A CQL Date is mapped as java LocalDate
-     * - Date      <-> java.time.LocalDate
-     * - Timestamp <-> java.time.LocalDate
-     * - Time      <-> java.time.LocalTime
-     * 
-     * @see https://docs.datastax.com/en/developer/java-driver/4.8/manual/core/#cql-to-java-type-mapping
-     */
-    @CqlName(PET_ATT_BIRTHDATE)
     private LocalDate birthDate;
+    
+    // Embedded visit IDs for this pet
+    private List<String> visitIds = new ArrayList<>();
     
     /**
      * Constructor from the id.
      */
-    public PetEntity(UUID petId) {
-        this.petId = petId;
+    public PetEntity(String id) {
+        this.id = id;
     }
 }

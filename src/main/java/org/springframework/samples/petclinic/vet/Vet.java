@@ -3,14 +3,13 @@ package org.springframework.samples.petclinic.vet;
 import java.io.Serializable;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.UUID;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Represents a Veterinarians (Vet) in the presentation layer (REST)
+ * Represents a Veterinarian (Vet) in the presentation layer (REST)
  */
 @Data
 @NoArgsConstructor
@@ -21,7 +20,7 @@ public class Vet implements Serializable {
     private static final long serialVersionUID = 5116674190977860592L;
     
     /** unique identifier in DB. */
-    private UUID id;
+    private String id;
    
     /** vet first name. */
     private String firstName;

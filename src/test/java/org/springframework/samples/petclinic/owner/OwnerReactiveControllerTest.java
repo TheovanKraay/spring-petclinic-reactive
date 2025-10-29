@@ -4,7 +4,6 @@ import static org.mockito.ArgumentMatchers.any;
 
 import java.io.UnsupportedEncodingException;
 import java.util.HashSet;
-import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -12,17 +11,13 @@ import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.WebFluxTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.samples.petclinic.conf.SecurityDisabledConfig;
-import org.springframework.samples.petclinic.owner.db.OwnerReactiveDao;
+import org.springframework.samples.petclinic.owner.db.OwnerCosmosRepository;
 import org.springframework.samples.petclinic.pet.Pet;
-import org.springframework.samples.petclinic.pet.db.PetReactiveDao;
-import org.springframework.samples.petclinic.visit.db.VisitReactiveDao;
-import org.springframework.security.config.web.server.ServerHttpSecurity;
-import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.samples.petclinic.pet.db.PetCosmosRepository;
+import org.springframework.samples.petclinic.visit.db.VisitCosmosRepository;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.web.reactive.server.WebTestClient;
@@ -43,13 +38,13 @@ import reactor.core.publisher.Mono;
 public class OwnerReactiveControllerTest {
     
     @MockBean
-    PetReactiveDao petDao;
+    PetCosmosRepository petRepository;
     
     @MockBean
-    VisitReactiveDao visitDao;
+    VisitCosmosRepository visitRepository;
 
     @MockBean
-    OwnerReactiveDao ownerDao;
+    OwnerCosmosRepository ownerRepository;
     
     @MockBean
     OwnerReactiveServices ownerServices;
@@ -59,7 +54,7 @@ public class OwnerReactiveControllerTest {
    
     @Test
     void testCreateOwner() throws UnsupportedEncodingException {
-        Owner o1 = new Owner(UUID.fromString("11111111-1111-1111-1111-111111111111"), "John", 
+        Owner o1 = new Owner("11111111-1111-1111-1111-111111111111", "John", 
                                 "Connor", "T800 street", "Detroit", "0123456789", new HashSet<Pet>());
         Mockito.when(ownerServices.createOwner(any())).thenReturn(Mono.just(o1));
         

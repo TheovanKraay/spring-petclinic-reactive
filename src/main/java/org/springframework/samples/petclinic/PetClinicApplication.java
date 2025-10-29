@@ -2,9 +2,6 @@ package org.springframework.samples.petclinic;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.autoconfigure.cassandra.CassandraAutoConfiguration;
-
-import com.datastax.oss.driver.api.core.CqlSession;
 
 /**
  * PetClinic Spring Boot Application.
@@ -13,23 +10,19 @@ import com.datastax.oss.driver.api.core.CqlSession;
  * - Java 11 (LTS)
  * - Webflux to expose endpoints over HTTP
  * - Swagger3+ (OpenApi) to provide documentation and test client
- * - DataStax v4 driver with reactive support
+ * - Azure Cosmos DB with Spring Data Cosmos for reactive support
  * 
  * The API uses a relational-style objects layer (owner->pet->visit) but the underlying data model
- * follows Cassandra best practices (denormalization). We did not change the API specification 
- * in order to match existing spring-petclinic-angular project.
+ * follows NoSQL best practices with embedded relationships where appropriate.
  * 
- * As we are NOT using Spring-Data in the version we disable {@link CassandraAutoConfiguration}
- * and explicitely initialized the {@link CqlSession}.
- * 
- * @author Cedrick Lunven (@clunven)
+ * @author Cedrick Lunven (@clunven) - Original Cassandra version
+ * @author Converted to Azure Cosmos DB
  */
-@SpringBootApplication(exclude = CassandraAutoConfiguration.class)
+@SpringBootApplication
 public class PetClinicApplication {
 
-    /** No args needed. */
-    public static void main(String[] args) {
-        SpringApplication.run(PetClinicApplication.class, args);
-    }
-  
+	public static void main(String[] args) {
+		SpringApplication.run(PetClinicApplication.class, args);
+	}
+
 }

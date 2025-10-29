@@ -92,7 +92,7 @@ public class PetReactiveController {
     public Mono<ResponseEntity<Pet>> findPetById(@PathVariable("petId") @Parameter(
                required = true,example = "1ff2fbd9-bbb0-4cc1-ba37-61966aa7c5e6",
                description = "Unique identifier of a Pet") @NotBlank String petId) {
-        return petServices.findPetByPetId(UUID.fromString(petId))
+        return petServices.findPetByPetId(petId)
                           .map(ResponseEntity::ok)
                           .defaultIfEmpty(ResponseEntity.notFound().build());
     }
@@ -117,7 +117,7 @@ public class PetReactiveController {
     public Mono<ResponseEntity<Pet>> createPet(
             UriComponentsBuilder uc, 
             @RequestBody @Valid Pet pet) {
-        pet.setId(UUID.randomUUID());
+        pet.setId(UUID.randomUUID().toString());
         return petServices.createPet(pet)
                           .map(created -> mapPetAsHttpResponse(uc, created));
     }
@@ -173,7 +173,7 @@ public class PetReactiveController {
                        example = "1ff2fbd9-bbb0-4cc1-ba37-61966aa7c5e6",
                        description = "Unique identifier of a pet") 
             String petId) {
-        return petServices.deletePetById(UUID.fromString(petId))
+        return petServices.deletePetById(petId)
                      .map(v -> new ResponseEntity<Void>(HttpStatus.NO_CONTENT));
     }
     
@@ -182,7 +182,7 @@ public class PetReactiveController {
      */
     protected ResponseEntity<Pet> mapPetAsHttpResponse(UriComponentsBuilder ucBuilder, Pet created) {
         return ResponseEntity.created(ucBuilder.path("/api/pets/{id}")
-                        .buildAndExpand(created.getId().toString())
+                        .buildAndExpand(created.getId())
                         .toUri()).body(created);
     }
     

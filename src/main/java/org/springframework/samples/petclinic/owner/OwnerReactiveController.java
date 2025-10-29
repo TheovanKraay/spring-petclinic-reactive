@@ -132,7 +132,7 @@ public class OwnerReactiveController {
     public Mono<ResponseEntity<Owner>> createOwner(
             UriComponentsBuilder uc, @RequestBody Owner owner) {
       Objects.requireNonNull(owner);
-      owner.setId(UUID.randomUUID());
+      owner.setId(UUID.randomUUID().toString());
       return ownerServices.createOwner(owner)
                           .map(created -> mapOwnerAsHttpResponse(uc,created));
     }
@@ -191,7 +191,7 @@ public class OwnerReactiveController {
      */
     private ResponseEntity<Owner> mapOwnerAsHttpResponse(UriComponentsBuilder ucBuilder, Owner created) {
         return ResponseEntity.created(ucBuilder.path("/api/owners/{id}")
-                        .buildAndExpand(created.getId().toString())
+                        .buildAndExpand(created.getId())
                         .toUri()).body(created);
     }
     

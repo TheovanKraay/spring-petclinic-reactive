@@ -57,7 +57,7 @@ public class MappingUtils {
      */
     public static Pet mapEntityAsPet(@NotNull PetEntity entity) {
         Pet wb = new Pet();
-        wb.setId(entity.getPetId());
+        wb.setId(entity.getId());
         wb.setOwner(new Owner(entity.getOwnerId()));
         wb.setName(entity.getName());
         wb.setType(new PetType(entity.getPetType()));
@@ -78,7 +78,7 @@ public class MappingUtils {
     }
     
     public static VetEntity mapVetAsEntity(@NotNull Vet vet) {
-       return new VetEntity(vet.getId(), vet.getFirstName(), vet.getLastName(), 
+       return new VetEntity(vet.getId(), "vet", vet.getFirstName(), vet.getLastName(), 
                 vet.getSpecialties().stream()
                           .map(VetSpecialty::getName)
                           .collect(Collectors.toSet()));
@@ -91,7 +91,7 @@ public class MappingUtils {
      */
     public static PetEntity mapPetAsEntity(@NonNull Pet wb) {
         PetEntity entity = new PetEntity();
-        entity.setPetId(wb.getId());
+        entity.setId(wb.getId());
         entity.setOwnerId(wb.getOwner().getId());
         entity.setName(wb.getName());
         entity.setBirthDate(string2LocalDate(wb.getBirthDate()));
@@ -141,7 +141,7 @@ public class MappingUtils {
     public static Visit mapEntityAsVisit(@NotNull VisitEntity entity) {
         Objects.requireNonNull(entity);
         Visit wb = new Visit();
-        wb.setId(entity.getVisitId());
+        wb.setId(entity.getId());
         wb.setDescription(entity.getDescription());
         wb.setDate(localDate2String(entity.getVisitDate()));
         wb.setPet(new Pet(entity.getPetId()));
@@ -156,7 +156,7 @@ public class MappingUtils {
     public static VisitEntity mapVisitAsEntity(@NotNull Visit wb) {
         Objects.requireNonNull(wb);
         VisitEntity v = new VisitEntity();
-        v.setVisitId(wb.getId());
+        v.setId(wb.getId());
         v.setPetId(wb.getPet().getId());
         v.setDescription(wb.getDescription());
         v.setVisitDate(string2LocalDate(wb.getDate()));

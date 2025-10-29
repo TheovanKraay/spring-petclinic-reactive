@@ -1,14 +1,13 @@
 package org.springframework.samples.petclinic.visit;
 
-import java.util.UUID;
-
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 
-import org.springframework.samples.petclinic.pet.db.PetReactiveDao;
+import org.springframework.samples.petclinic.pet.Pet;
+import org.springframework.samples.petclinic.pet.db.PetCosmosRepository;
 import org.springframework.samples.petclinic.utils.MappingUtils;
 import org.springframework.samples.petclinic.visit.db.VisitEntity;
-import org.springframework.samples.petclinic.visit.db.VisitReactiveDao;
+import org.springframework.samples.petclinic.visit.db.VisitCosmosRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
 
@@ -18,7 +17,7 @@ import reactor.core.publisher.Mono;
 /**
  * Implementation of services for Visit
  * 
- * This class leverages on multiple Dao (visit, pet, reference lists) 
+ * This class leverages on multiple repositories (visit, pet, reference lists) 
  * to compose data needed at UI level.
  */
 @Component
@@ -26,29 +25,29 @@ import reactor.core.publisher.Mono;
 public class VisitReactiveServices {
     
     /** Implementation of Crud operations for pets. */
-    private PetReactiveDao petDao;
+    private PetCosmosRepository petRepository;
     
     /** Implementation of Crud operations for visits. */
-    private VisitReactiveDao visitDao;
+    private VisitCosmosRepository visitRepository;
     
     /**
      * Visit services.
      */
-    public VisitReactiveServices(PetReactiveDao petDao, VisitReactiveDao visitDao) {
-        this.petDao = petDao;
-        this.visitDao = visitDao;
+    public VisitReactiveServices(PetCosmosRepository petRepo, VisitCosmosRepository visitRepo) {
+        this.petRepository = petRepo;
+        this.visitRepository = visitRepo;
     }
     
     /**
      * Retrieve all visits from the database.
      * 
      * @return
-     *      a Flux (reactor) with the stream of Owners.
+     *      a Flux (reactor) with the stream of Visits.
      */
     public Flux<Visit> findAllVisits() {
-        return Flux.from(visitDao.findAll())
+        return visitRepository.findAll()
                    .map(MappingUtils::mapEntityAsVisit)
-                   .flatMap(petDao::populatePetForVisit);
+                   .flatMap(this::populatePetForVisit);
     }
     
     /**
@@ -58,37 +57,44 @@ public class VisitReactiveServices {
      *      a Mono of Visit or empty
      */
     public Mono<Visit> findVisitById(@NotBlank String visitId) {
-        return Mono.from(visitDao.findVisitById((UUID.fromString(visitId))))
+        return visitRepository.findById(visitId)
                    .map(MappingUtils::mapEntityAsVisit)
-                   .flatMap(petDao::populatePetForVisit);
+                   .flatMap(this::populatePetForVisit);
     }
     
     /**
-     * Create a visit in table petclinic_visit_by_pet
+     * Create a visit in table visits
      * 
      * @param v
-     *      curren Visit Bean
+     *      current Visit Bean
      * @return
-     *      empty mono
+     *      Visit with generated ID
      */
     public Mono<Visit> createVisit(@NotNull Visit v) {
         VisitEntity ve = MappingUtils.mapVisitAsEntity(v);
-        return Mono.from(visitDao.upsert(ve))
-                   .map(rr -> ve)
+        return visitRepository.save(ve)
                    .map(MappingUtils::mapEntityAsVisit);
     }
     
     /**
-     * Delete a visit from its id if it exits.
+     * Delete a visit from its id if it exists.
      *
      * @param visitId
      *      unique visit identifier
      * @return
-     *      emmpty mono
+     *      empty mono
      */
-    public Mono<Void> deleteVisitById(UUID visitId) {
-        return Mono.from(visitDao.findVisitById(visitId))
-                   .map(visitDao::delete)
-                   .then();
+    public Mono<Void> deleteVisitById(String visitId) {
+        return visitRepository.deleteById(visitId);
+    }
+
+    /**
+     * Populate a visit with its pet information
+     */
+    private Mono<Visit> populatePetForVisit(@NotNull Visit visit) {
+        return petRepository.findById(visit.getPet().getId())
+                .map(MappingUtils::mapEntityAsPet)
+                .doOnNext(visit::setPet)
+                .map(pet -> visit);
     }
 }
